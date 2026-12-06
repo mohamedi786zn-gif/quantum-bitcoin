@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chain 1771 — Whitepaper</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: #0a0a2a;
+            color: #e8e8f0;
+            font-family: 'Georgia', 'Times New Roman', serif;
+            line-height: 1.7;
+            font-size: 17px;
+        }
+        
+        .container {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 40px 24px 80px;
+        }
+        
+        /* Cover */
+        .cover {
+            text-align: center;
+            padding: 60px 0 40px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+            margin-bottom: 40px;
+        }
+        
+        .cover h1 {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: #D4AF37;
+            letter-spacing: -0.02em;
+            margin-bottom: 12px;
+            line-height: 1.2;
+        }
+        
+        .cover .subtitle {
+            font-size: 1.05rem;
+            color: #8A94A6;
+            margin-bottom: 24px;
+            font-style: italic;
+        }
+        
+        .cover .meta {
+            font-family: 'Courier New', monospace;
+            font-size: 0.82rem;
+            color: #8A94A6;
+            line-height: 1.8;
+        }
+        
+        .cover .meta strong {
+            color: #D4AF37;
+        }
+        
+        .cover .genesis {
+            font-size: 0.7rem;
+            word-break: break-all;
+            color: #00FF7F;
+            margin-top: 16px;
+            padding: 12px;
+            background: rgba(0, 255, 127, 0.05);
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 127, 0.15);
+        }
+        
+        /* TOC */
+        .toc {
+            background: rgba(20, 27, 43, 0.6);
+            border-radius: 12px;
+            padding: 24px 32px;
+            margin-bottom: 48px;
+            border: 1px solid rgba(212, 175, 55, 0.1);
+        }
+        
+        .toc h2 {
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            color: #D4AF37;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .toc ol {
+            list-style: none;
+            counter-reset: toc;
+        }
+        
+        .toc li {
+            counter-increment: toc;
+            padding: 4px 0;
+            font-size: 0.92rem;
+        }
+        
+        .toc li::before {
+            content: counter(toc) ". ";
+            color: #D4AF37;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+        
+        .toc a {
+            color: #e8e8f0;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: border-color 0.2s;
+        }
+        
+        .toc a:hover {
+            border-bottom-color: #D4AF37;
+        }
+        
+        /* Headings */
+        h2.section {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.6rem;
+            color: #D4AF37;
+            margin-top: 56px;
+            margin-bottom: 20px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.15);
+        }
+        
+        h3 {
+            font-family: 'Inter', sans-serif;
+            font-size: 1.15rem;
+            color: #e8e8f0;
+            margin-top: 32px;
+            margin-bottom: 12px;
+        }
+        
+        /* Paragraphs */
+        p {
+            margin-bottom: 16px;
+            color: #d0d0e0;
+        }
+        
+        /* Inline code */
+        code {
+            font-family: 'Courier New', monospace;
+            font-size: 0.88em;
+            background: rgba(0, 255, 127, 0.08);
+            color: #00FF7F;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 255, 127, 0.15);
+        }
+        
+        /* Code blocks */
+        pre {
+            background: #0a0a1a;
+            border: 1px solid rgba(212, 175, 55, 0.15);
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+            margin: 20px 0;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+        
+        pre code {
+            background: none;
+            color: #d0d0e0;
+            padding: 0;
+            border: none;
+            font-family: 'Courier New', monospace;
+        }
+        
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 0.9rem;
+        }
+        
+        th {
+            background: rgba(212, 175, 55, 0.1);
+            color: #D4AF37;
+            padding: 10px 12px;
+            text-align: left;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+        }
+        
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: #d0d0e0;
+        }
+        
+        /* Lists */
+        ul, ol {
+            margin: 16px 0 16px 24px;
+        }
+        
+        li {
+            margin-bottom: 8px;
+            color: #d0d0e0;
+        }
+        
+        /* Callout boxes */
+        .callout {
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 3px solid #D4AF37;
+            background: rgba(212, 175, 55, 0.05);
+        }
+        
+        .callout.success {
+            border-left-color: #00FF7F;
+            background: rgba(0, 255, 127, 0.05);
+        }
+        
+        .callout.warning {
+            border-left-color: #FF4444;
+            background: rgba(255, 68, 68, 0.05);
+        }
+        
+        .callout strong {
+            color: #D4AF37;
+        }
+        
+        .callout.success strong {
+            color: #00FF7F;
+        }
+        
+        .callout.warning strong {
+            color: #FF4444;
+        }
+        
+        /* Footer */
+        .footer {
+            margin-top: 80px;
+            padding-top: 32px;
+            border-top: 1px solid rgba(212, 175, 55, 0.2);
+            text-align: center;
+            font-size: 0.85rem;
+            color: #8A94A6;
+        }
+        
+        .footer .bismillah {
+            color: #D4AF37;
+            font-family: 'Times New Roman', serif;
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        /* Print */
+        @media print {
+            body { background: white; color: black; }
+            .cover h1 { color: #333; }
+            h2.section { color: #333; }
+            code { background: #f0f0f0; color: #333; }
+            pre { background: #f5f5f5; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="cover">
+        <h1>Chain 1771</h1>
+        <div class="subtitle">A Post-Quantum Proof-of-Work Blockchain</div>
+        <div class="meta">
+            <strong>Status:</strong> v1.0 — Working prototype<br>
+            <strong>Repository:</strong> github.com/mohamedi786zn-gif/quantum-bitcoin
+        </div>
+        <div class="genesis">
+            <strong style="color: #D4AF37;">Genesis Hash:</strong><br>
+            83197fe4e5a9d7c0490a211fb8dbc71e9f54ec1f87e1fdea3b730a258789389fd39132518659abfe3558126def802257662432cc979ca76c1dc30cb637df8562
+        </div>
+    </div>
+
+    <div class="toc">
+        <h2>Contents</h2>
+        <ol>
+            <li><a href="#abstract">Abstract</a></li>
+            <li><a href="#introduction">Introduction</a></li>
+            <li><a href="#background">Background</a></li>
+            <li><a href="#design">Design</a></li>
+            <li><a href="#implementation">Implementation</a></li>
+            <li><a href="#verification">Verification</a></li>
+            <li><a href="#security">Security Considerations</a></li>
+            <li><a href="#limitations">Limitations</a></li>
+            <li><a href="#future">Future Work</a></li>
+            <li><a href="#conclusion">Conclusion</a></li>
+            <li><a href="#references">References</a></li>
+        </ol>
+    </div>
+
+    <h2 class="section" id="abstract">Abstract</h2>
+    <p>Chain 1771 is a working post-quantum cryptocurrency prototype implementing the core mechanisms of Bitcoin using ML-DSA-87 (Dilithium5) signatures in place of ECDSA. The system implements Proof-of-Work consensus with SHA-512, a 21,000,000 QBC supply cap with halving every 210,000 blocks, a priority fee market, and client-side key custody with AES-GCM encrypted wallet backups.</p>
+    <p>The chain is <strong>tamper-evident</strong>: on startup, it recomputes all balances from the transaction history and refuses to load if any discrepancy is found. The Genesis block is canonical and frozen, ensuring every node uses the same chain identity.</p>
+    <p>Chain 1771 is <strong>not</strong> production-ready. It has no peer-to-peer layer, no fork resolution, and no formal security audit. It is a single-node prototype.</p>
+    <p>But it demonstrates something that has not been demonstrated before: <strong>a post-quantum Bitcoin-like system can be built and verified today, on commodity hardware, without trusting a centralized server.</strong></p>
+
+    <h2 class="section" id="introduction">1. Introduction</h2>
+    <p>Bitcoin's cryptographic security rests on the elliptic curve discrete logarithm problem (ECDLP). Specifically, Bitcoin uses secp256k1 and ECDSA signatures, whose security depends on the assumption that recovering a private key from a public key is computationally infeasible.</p>
+    <p>In 1994, Peter Shor published an algorithm that solves ECDLP in polynomial time on a fault-tolerant quantum computer. If such a computer is built, every Bitcoin address whose public key is exposed becomes spendable by the first person who runs Shor's algorithm against it.</p>
+    <p>This is not a hypothetical. NIST finalized post-quantum signature standards in 2024. Migration has begun in TLS, in government systems, and in enterprise infrastructure. Bitcoin has not yet migrated.</p>
+    <div class="callout">
+        <strong>Chain 1771 asks:</strong> what would Bitcoin look like if it had been built with post-quantum cryptography from the start?
+    </div>
+    <p>The answer is a chain that:</p>
+    <ul>
+        <li>Uses ML-DSA-87 (NIST Level 5) for all signatures</li>
+        <li>Uses SHA-512 for Proof-of-Work (256-bit quantum margin)</li>
+        <li>Uses SHA3-512 for addresses (256-bit quantum margin)</li>
+        <li>Freezes the Genesis block forever</li>
+        <li>Recomputes balances on every startup to detect tampering</li>
+        <li>Serves its own UI from the same Flask process</li>
+    </ul>
+    <p>The code is open source. The chain is verifiable. The purpose of this paper is to document exactly what was built, how it works, and what remains.</p>
+
+    <h2 class="section" id="background">2. Background</h2>
+
+    <h3>2.1 Shor's Algorithm (1994)</h3>
+    <p>Shor's algorithm reduces integer factorization and discrete logarithms to period-finding, which a quantum computer can perform exponentially faster than any known classical algorithm. On ECDLP, it runs in <code>O((log p)³)</code> — polynomial in the size of the field.</p>
+    <p>Breaking secp256k1 requires approximately 1,500–2,000 logical qubits. With error correction, this translates to 10–300 million physical qubits, depending on the error rate. Current hardware is 4–5 orders of magnitude away.</p>
+
+    <h3>2.2 Grover's Algorithm (1996)</h3>
+    <p>Grover's algorithm provides a quadratic speedup for unstructured search. Against hash functions, it reduces preimage security by half: a 256-bit hash provides only 128-bit security. Doubling the hash length restores the original security margin.</p>
+    <p>Chain 1771 uses SHA-512 for Proof-of-Work, giving <strong>256-bit resistance against Grover's algorithm</strong>.</p>
+
+    <h3>2.3 ML-DSA-87 / Dilithium5</h3>
+    <p>In 2024, NIST standardized ML-DSA (Module-Lattice-Based Digital Signature Algorithm) as FIPS 204. ML-DSA-87 is the highest security level:</p>
+    <table>
+        <tr><th>Property</th><th>Value</th></tr>
+        <tr><td>Public key</td><td>2,592 bytes</td></tr>
+        <tr><td>Secret key</td><td>4,896 bytes</td></tr>
+        <tr><td>Signature</td><td>4,627 bytes</td></tr>
+        <tr><td>Security</td><td>NIST Level 5 (equivalent to AES-256)</td></tr>
+    </table>
+    <p>ML-DSA security relies on the hardness of the Module-LWE (Learning With Errors) problem. No known quantum algorithm solves this problem efficiently.</p>
+
+    <h3>2.4 Bitcoin's Vulnerability</h3>
+    <p>Bitcoin uses secp256k1. Every address is derived from a public key via HASH160. For addresses that have never spent, the public key is hidden. For addresses that have spent (including Satoshi's early blocks), the public key is exposed on-chain.</p>
+    <p>If Shor's algorithm becomes practical:</p>
+    <ul>
+        <li>Every spent address becomes immediately vulnerable</li>
+        <li>Satoshi's ~1M BTC becomes stealable</li>
+        <li>Any transaction in flight becomes stealable</li>
+        <li>The network would need to fork to a post-quantum signature scheme</li>
+    </ul>
+
+    <h2 class="section" id="design">3. Design</h2>
+
+    <h3>3.1 Architecture</h3>
+    <p>Chain 1771 is a single Flask process serving both the API and the UI.</p>
+<pre><code>┌──────────────────────────────────────────────────┐
+│               Flask (port 5000)                  │
+│                                                  │
+│  GET  /              → index.html (Three.js UI) │
+│  GET  /status        → chain state, difficulty  │
+│  GET  /balance/&lt;a&gt;   → QBC balance              │
+│  POST /create_wallet → ML-DSA-87 keypair        │
+│  POST /transfer      → signed tx to mempool     │
+│  GET  /mine/template → block template           │
+│  POST /mine          → validate PoW, accept     │
+│  POST /withdraw      → time-locked withdrawal   │
+│                                                  │
+│  Persistence: chain1771_ledger.json              │
+│  Genesis:     genesis_block.py (frozen)          │
+└──────────────────────────────────────────────────┘</code></pre>
+
+    <h3>3.2 Genesis and Canonical Identity</h3>
+    <p>The Genesis block is defined in <code>genesis_block.py</code> as a Python constant. It cannot be regenerated — any attempt would produce a different hash.</p>
+<pre><code>GENESIS_HASH = "83197fe4e5a9d7c0490a211fb8dbc71e..."</code></pre>
+    <p>Every node that runs Chain 1771 has the same Genesis hash. This is the canonical identity of the chain.</p>
+
+    <h3>3.3 Block Structure</h3>
+    <p>Each block contains:</p>
+    <ul>
+        <li><code>height</code>: block number (0 for Genesis)</li>
+        <li><code>timestamp</code>: Unix epoch</li>
+        <li><code>previous_hash</code>: SHA-512 of the previous block</li>
+        <li><code>transactions</code>: list of transaction dicts</li>
+        <li><code>nonce</code>: the number miners increment</li>
+        <li><code>difficulty</code>: number of leading zeros required</li>
+    </ul>
+    <p>The block hash is <code>SHA-512(json.dumps(block, sort_keys=True))</code>.</p>
+
+    <h3>3.4 Transaction Types</h3>
+    <table>
+        <tr><th>Type</th><th>Description</th></tr>
+        <tr><td>GENESIS</td><td>Mints 0 QBC to the guardian address (supply created by mining)</td></tr>
+        <tr><td>REWARD</td><td>Pays the miner 50 QBC (or post-halving amount)</td></tr>
+        <tr><td>TRANSFER</td><td>Moves QBC between addresses, includes priority fee</td></tr>
+        <tr><td>FAUCET</td><td>Distributes test QBC from the guardian</td></tr>
+        <tr><td>WITHDRAW</td><td>Time-locked exchange withdrawal</td></tr>
+    </table>
+
+    <h3>3.5 Signature Scheme</h3>
+    <p>All transactions are signed with ML-DSA-87. The signed message is a colon-separated string:</p>
+<pre><code>sender:receiver:amount:priority_fee</code></pre>
+    <p>The server verifies the signature against the public key, then verifies the public key hashes to the sender address.</p>
+
+    <h3>3.6 Proof-of-Work</h3>
+    <p>Mining targets SHA-512 hashes with 6 leading zeros. Difficulty is fixed at 6 (no admin backdoor). Retargeting is coded but only triggers every 10 blocks when the network hashrate changes.</p>
+    <p>Expected block time at difficulty 6:</p>
+    <table>
+        <tr><th>Network Size</th><th>Expected Block Time</th></tr>
+        <tr><td>1 device (~1,500 H/s)</td><td>~3.2 hours</td></tr>
+        <tr><td>10 devices</td><td>~18 minutes</td></tr>
+        <tr><td>100 devices</td><td>~2 minutes</td></tr>
+    </table>
+
+    <h3>3.7 Mempool and Priority Fees</h3>
+    <p>Transactions enter the mempool with a <code>priority_fee</code>. The mempool is sorted by fee descending. Block templates include the top 10 transactions by fee.</p>
+    <p>Miners earn the base reward plus all included fees.</p>
+
+    <h3>3.8 Supply Cap and Halving</h3>
+    <ul>
+        <li>Genesis mints <strong>0 QBC</strong> (no premine)</li>
+        <li>Block reward: 50 QBC, halved every 210,000 blocks</li>
+        <li>Total supply cap: 21,000,000 QBC (asymptotically approached)</li>
+    </ul>
+
+    <h3>3.9 Tamper Detection</h3>
+    <p>On startup, the server:</p>
+    <ol>
+        <li>Verifies <code>ledger.chain[0].hash == GENESIS_HASH</code></li>
+        <li>Recomputes each block's hash and verifies it matches the stored value</li>
+        <li>Recomputes all balances from the transaction history</li>
+        <li>Compares the recomputed balances to the stored balances</li>
+    </ol>
+    <p>If any check fails, the server refuses to start.</p>
+
+    <h3>3.10 Wallet</h3>
+    <p>Wallets are generated client-side via <code>/create_wallet</code>. The server generates the keypair and returns it to the browser, which stores it in <code>localStorage</code>. The user can export it as an AES-GCM encrypted file (password-protected) and import it into a different browser.</p>
+    <p>The server never stores private keys. The user is fully sovereign.</p>
+
+    <h2 class="section" id="implementation">4. Implementation</h2>
+
+    <h3>4.1 Stack</h3>
+    <table>
+        <tr><th>Layer</th><th>Technology</th></tr>
+        <tr><td>Backend</td><td>Python 3 + Flask</td></tr>
+        <tr><td>Frontend</td><td>HTML/JS/CSS + Three.js + Web Crypto API</td></tr>
+        <tr><td>Cryptography</td><td>dilithium-py (ML-DSA-87)</td></tr>
+        <tr><td>Hashing</td><td>Python hashlib (SHA-512, SHA3-512); Web Crypto API (SHA-512)</td></tr>
+        <tr><td>Persistence</td><td>JSON ledger file</td></tr>
+    </table>
+
+    <h3>4.2 Trade-offs</h3>
+    <ul>
+        <li><strong>Single file vs. modular:</strong> The code is in one file for simplicity. A production system would split routes, validation, and persistence into modules.</li>
+        <li><strong>JSON vs. database:</strong> The ledger is a JSON file. A production system would use SQLite or Postgres.</li>
+        <li><strong>Flask development server vs. gunicorn:</strong> The current code uses Flask's built-in server. A production system would use gunicorn + nginx.</li>
+        <li><strong>No P2P:</strong> Single-node only. A production system would implement a peer discovery protocol and gossip.</li>
+    </ul>
+
+    <h2 class="section" id="verification">5. Verification</h2>
+
+    <h3>5.1 Genesis Determinism</h3>
+    <p>Delete the ledger, restart the server twice. The Genesis hash is identical both times: <code>83197fe4e5a9d7c0...</code>. The chain has a permanent identity.</p>
+
+    <h3>5.2 PoW Validation</h3>
+    <p>Mine a block. The block hash starts with <code>000000</code> (6 zeros). The server verifies this on submission and rejects invalid PoWs with HTTP 400.</p>
+
+    <h3>5.3 Signature Verification</h3>
+    <p>Send a transaction. The server verifies the ML-DSA-87 signature against the public key. Invalid signatures are rejected.</p>
+
+    <h3>5.4 Balance Tampering</h3>
+    <p>Inject <code>{"FAKE_ADDRESS": 999999}</code> into the ledger's balances. Restart the server. It refuses to start with:</p>
+<pre><code>❌ Extra balance for FAKE_ADDRESS...: not in chain, ledger says 999999
+❌ CRITICAL ERROR: Balances do not match chain. Refusing to start.</code></pre>
+
+    <h3>5.5 Chain Tampering</h3>
+    <p>Modify any block's <code>hash</code> or <code>transactions</code>. Restart the server. It recomputes the block hash and detects the mismatch.</p>
+
+    <h3>5.6 Real Mining</h3>
+    <p>At difficulty 6, with a single device, a real block is expected in ~3 hours. Blocks mined on Android via Web Crypto are verified by the server.</p>
+
+    <h2 class="section" id="security">6. Security Considerations</h2>
+
+    <h3>6.1 Threat Model</h3>
+    <p>Chain 1771 is designed to resist:</p>
+    <ul>
+        <li><strong>Quantum attacks on signatures:</strong> ML-DSA-87 is not broken by Shor's algorithm.</li>
+        <li><strong>Quantum attacks on hashes:</strong> SHA-512 provides 256-bit preimage resistance against Grover.</li>
+        <li><strong>Balance tampering:</strong> Balances are recomputed from chain history on startup.</li>
+        <li><strong>Chain tampering:</strong> Block hashes are recomputed on startup.</li>
+        <li><strong>Unauthorized mining:</strong> Difficulty is locked at 6 (no admin endpoint).</li>
+        <li><strong>Exchange hacks:</strong> 1-hour withdrawal delays allow fraud detection.</li>
+        <li><strong>Wallet loss:</strong> AES-GCM encrypted backups with user-chosen passwords.</li>
+    </ul>
+
+    <h3>6.2 What Chain 1771 Does Not Protect Against</h3>
+    <div class="callout warning">
+        <strong>Known limitations:</strong> These are the attack surfaces that are NOT protected in v1.0.
+    </div>
+    <ul>
+        <li><strong>Double-spend via chain reorg:</strong> No fork resolution.</li>
+        <li><strong>51% attacks:</strong> Single-node means no consensus.</li>
+        <li><strong>DDoS:</strong> No rate limiting or mempool size limits beyond the FIFO cap.</li>
+        <li><strong>Malicious peers:</strong> No P2P layer, so no peer verification.</li>
+        <li><strong>Server compromise:</strong> The host has access to the ledger file. A compromised server can tamper with balances until the startup check runs.</li>
+        <li><strong>Weak passwords:</strong> AES-GCM with PBKDF2 at 100,000 iterations is fast. A user-chosen weak password is brute-forceable.</li>
+        <li><strong>Side channels:</strong> No timing-attack protections on signature verification.</li>
+    </ul>
+
+    <h3>6.3 Quantum Resistance Summary</h3>
+    <table>
+        <tr><th>Property</th><th>Algorithm</th><th>Quantum Resistance</th></tr>
+        <tr><td>Signatures</td><td>ML-DSA-87 (Dilithium5)</td><td>256-bit (Module-LWE)</td></tr>
+        <tr><td>PoW hash</td><td>SHA-512</td><td>256-bit (Grover)</td></tr>
+        <tr><td>Address hash</td><td>SHA3-512</td><td>256-bit (Grover)</td></tr>
+        <tr><td>Merkle hashing</td><td>SHA-512</td><td>256-bit (Grover)</td></tr>
+    </table>
+
+    <h3>6.4 Audit Trail</h3>
+    <p>The repository is public. Every commit is signed with a timestamp. The Genesis hash is published. Every block can be independently verified. The chain is auditable by anyone.</p>
+
+    <h2 class="section" id="limitations">7. Limitations</h2>
+    <div class="callout warning">
+        <strong>Chain 1771 is a prototype. It is not production-ready.</strong>
+    </div>
+    <ul>
+        <li><strong>No peer-to-peer network.</strong> Single node only.</li>
+        <li><strong>No distributed consensus.</strong> If the server crashes, the chain stops.</li>
+        <li><strong>No fork resolution.</strong> No chain reorgs are possible.</li>
+        <li><strong>No UTXO model.</strong> Account-based, not UTXO.</li>
+        <li><strong>No client-side signing in the browser.</strong> The current UI requires the Python script for transfers.</li>
+        <li><strong>No WASM ML-DSA-87.</strong> Signing happens in Python, not in the browser.</li>
+        <li><strong>Fixed 10-block difficulty retarget.</strong> Bitcoin uses 2016 blocks.</li>
+        <li><strong>No fee estimation algorithm.</strong> Users choose from fixed fee tiers.</li>
+        <li><strong>No formal security audit.</strong> The code has not been reviewed by external cryptographers.</li>
+        <li><strong>No hardware wallet support.</strong> Keys live in <code>localStorage</code> and encrypted files.</li>
+        <li><strong>No mobile app.</strong> Browser only.</li>
+    </ul>
+
+    <h2 class="section" id="future">8. Future Work</h2>
+    <p>In order of priority:</p>
+    <ol>
+        <li><strong>P2P layer.</strong> Gossip protocol, peer discovery, block propagation. This is the biggest gap.</li>
+        <li><strong>Fork resolution.</strong> Longest chain wins. This makes the chain resilient to network partitions.</li>
+        <li><strong>WASM ML-DSA-87.</strong> Client-side signing in the browser, eliminating the need for a server round-trip on transfer.</li>
+        <li><strong>Difficulty retarget every 2016 blocks.</strong> Bitcoin's schedule, not 10.</li>
+        <li><strong>Formal security audit.</strong> External review before mainnet.</li>
+        <li><strong>Mobile wallet app.</strong> iOS/Android native or PWA.</li>
+        <li><strong>Block explorer.</strong> Public web view of all blocks, transactions, and addresses.</li>
+        <li><strong>Mining pool support.</strong> Allow multiple miners to contribute and share rewards.</li>
+    </ol>
+
+    <h2 class="section" id="conclusion">9. Conclusion</h2>
+    <p>Chain 1771 is not a competitor to Bitcoin. It is a proof: <strong>a post-quantum Bitcoin-like system can be built, verified, and deployed on commodity hardware today.</strong></p>
+    <p>The code is open source. The Genesis is canonical. The chain is tamper-evident. Every claim in this paper is backed by code that anyone can clone and run.</p>
+    <p>The remaining work — P2P networking, fork resolution, formal security audits — is the work that separates a prototype from a production system.</p>
+    <p>We present Chain 1771 as a starting point, not an endpoint. The quantum threat is real. The defense is available. The time to build is now.</p>
+
+    <h2 class="section" id="references">10. References</h2>
+    <ol>
+        <li>P. W. Shor, "Algorithms for quantum computation: discrete logarithms and factoring," <em>Proceedings 35th Annual Symposium on Foundations of Computer Science</em>, 1994.</li>
+        <li>L. K. Grover, "A fast quantum mechanical algorithm for database search," <em>Proceedings of the 28th Annual ACM Symposium on Theory of Computing</em>, 1996.</li>
+        <li>NIST, "FIPS 204: Module-Lattice-Based Digital Signature Standard," 2024.</li>
+        <li>M. Roetteler et al., "Quantum Resource Estimates for Computing Elliptic Curve Discrete Logarithms," <em>ASIACRYPT 2017</em>.</li>
+        <li>S. Nakamoto, "Bitcoin: A Peer-to-Peer Electronic Cash System," 2008.</li>
+    </ol>
+
+    <div class="footer">
+        <span class="bismillah">🤲 بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ</span>
+        Chain 1771 · Covenant 2026–4026 · 0% Riba · Mercy First
+    </div>
+
+</div>
+</body>
+</html>

@@ -155,7 +155,13 @@ def retarget_difficulty():
 
 @app.route('/')
 def index():
-    return send_from_directory('.', 'index.html')
+    project_dir = os.path.dirname(os.path.abspath(__file__))
+    return send_from_directory(project_dir, 'index.html')
+
+@app.route('/whitepaper')
+def whitepaper():
+    project_dir = os.path.dirname(os.path.abspath(__file__))
+    return send_from_directory(project_dir, 'whitepaper.html')
 
 @app.route('/status', methods=['GET'])
 def status():
