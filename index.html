@@ -73,6 +73,7 @@
         <div class="wallet-row"><span class="gray">Address</span><span style="font-family:monospace;font-size:0.55rem;word-break:break-all;" id="walletAddress">Not connected</span></div>
         <div class="wallet-row"><span class="gray">QBC Balance</span><span class="gold" id="qbcBalance">0.00</span></div>
         <button class="btn" id="createWalletBtn" style="width:100%;margin-top:8px;">🆕 Generate Quantum Keys</button>
+        <button class="btn" id="importWalletBtn" style="width:100%;margin-top:4px;">📥 Import Wallet</button>
         <button class="btn" id="showWalletBtn" style="width:100%;margin-top:4px;">🔍 Show Wallet Keys</button>
         <button class="btn" id="backupWalletBtn" style="width:100%;margin-top:4px;">💾 Backup Wallet</button>
     </div>
@@ -81,7 +82,7 @@
 <div class="grid">
     <div class="card">
         <h3>⛏️ MINING ENGINE</h3>
-        <div class="wallet-row"><span class="gray">Difficulty</span><span class="gold" id="difficultyText">3 Leading Zeros</span></div>
+        <div class="wallet-row"><span class="gray">Difficulty</span><span class="gold" id="difficultyText">Loading...</span></div>
         <div class="wallet-row"><span class="gray">Current Reward</span><span class="gold" id="rewardText">50 QBC</span></div>
         <button class="btn btn-green" id="startMiningBtn" style="width:100%;margin-top:8px;">▶ START MINING</button>
         <button class="btn btn-danger" id="stopMiningBtn" style="width:100%;margin-top:4px;" disabled>⏹ STOP MINING</button>
@@ -92,6 +93,11 @@
         <h3>🔗 SEND QBC</h3>
         <input type="text" id="sendAddress" placeholder="Recipient Address (Hex)">
         <input type="number" id="sendAmount" placeholder="Amount (QBC)">
+        <select id="sendFee" style="background: rgba(0,0,0,0.3); border: 1px solid var(--gold); color: white; padding: 6px; border-radius: 6px; width: 100%; margin-bottom: 8px; font-family: monospace; font-size: 0.7rem;">
+            <option value="0.001">Slow (0.001 QBC)</option>
+            <option value="0.005" selected>Standard (0.005 QBC)</option>
+            <option value="0.05">Fast (0.05 QBC)</option>
+        </select>
         <button class="btn" id="sendBtn" style="width:100%;">Sign & Send Transaction</button>
         <div id="txStatus" class="status-msg"></div>
     </div>
@@ -108,7 +114,12 @@
 </div>
 
 <script>
-    const API_BASE = "http://127.0.0.1:5000";
+    // API_BASE is dynamic:
+// - On localhost, use port 5000 (Flask node)
+// - On a VPS, use the same origin (relative URL) — Flask serves both UI and API
+const API_BASE = window.location.port === "8080" 
+    ? "http://127.0.0.1:5000" 
+    : "";
     let currentWallet = null;
     let isMining = false;
     let time = 0;
@@ -148,6 +159,9 @@
             document.getElementById('chainHeight').textContent = data.height;
             document.getElementById('totalSupply').textContent = data.supply.toLocaleString();
             document.getElementById('blockReward').textContent = data.reward;
+            // Update the difficulty display with the live value
+            document.getElementById('difficultyText').textContent = data.difficulty + " Leading Zeros";
+            document.getElementById('rewardText').textContent = data.reward + " QBC";
             document.getElementById('networkStatus').textContent = "🟢 Node Online";
             document.getElementById('networkStatus').style.color = "#00FF7F";
             document.getElementById('networkStatus').style.borderColor = "#00FF7F";
@@ -173,7 +187,7 @@
         const data = await res.json();
         currentWallet = data;
         localStorage.setItem('qbc_wallet', JSON.stringify(data));
-        document.getElementById('walletAddress').textContent = data.address.slice(0, 20) + '...';
+        document.getElementById('walletAddress').textContent = '0x' + data.address.slice(0, 24) + '...';
         document.getElementById('walletAddress').title = data.address;
         fetchBalance();
     }
@@ -195,7 +209,7 @@
         
         const templateString = data.template_string;
         
-        document.getElementById('miningStatus').textContent = "⛏️ Mining... searching for 000 hash";
+        document.getElementById('miningStatus').textContent = `⛏️ Mining... searching for ${"0".repeat(data.template_data.difficulty || 6)} hash`;
         const encoder = new TextEncoder();
         let nonce = 0;
         const start = performance.now();
@@ -204,13 +218,13 @@
             while (isMining) {
                 const blockData = templateString.replace('"__NONCE__"', nonce.toString());
                 
-                const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(blockData));
+                const hashBuffer = await crypto.subtle.digest('SHA-512', encoder.encode(blockData));
                 const hashArray = Array.from(new Uint8Array(hashBuffer));
                 const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
                 
                 totalHashes++;
                 
-                if (hashHex.startsWith("000")) {
+                if (hashHex.startsWith("0".repeat(data.template_data.difficulty || 3))) {
                     document.getElementById('miningStatus').textContent = "🎉 Block found! Submitting...";
                     
                     const res = await fetch(`${API_BASE}/mine`, {
@@ -253,7 +267,9 @@
         totalHashes = 0;
         document.getElementById('startMiningBtn').disabled = true;
         document.getElementById('stopMiningBtn').disabled = false;
-        document.getElementById('miningStatus').textContent = "⛏️ Mining... searching for 000 hash";
+        const diffStr = document.getElementById('difficultyText').textContent;
+        const diffNum = parseInt(diffStr) || 6;
+        document.getElementById('miningStatus').textContent = "⛏️ Mining... searching for " + "0".repeat(diffNum) + " hash";
         mineBlock();
     }
 
@@ -269,6 +285,7 @@
         if (!currentWallet) return alert("Generate a wallet first!");
         const recipient = document.getElementById('sendAddress').value;
         const amount = parseFloat(document.getElementById('sendAmount').value);
+        const priorityFee = parseFloat(document.getElementById('sendFee').value);
         if (!recipient || !amount) return alert("Enter recipient and amount.");
 
         document.getElementById('txStatus').textContent = "Signing ML-DSA-87...";
@@ -311,13 +328,26 @@
         const pass = prompt("Set a password for the wallet backup:");
         if (!pass) return;
         
-        // Simple XOR + Base64 "encryption" for the backup
+        // Use the browser's Web Crypto API for AES-GCM encryption
         const data = JSON.stringify(currentWallet);
-        let encrypted = "";
-        for (let i = 0; i < data.length; i++) {
-            encrypted += String.fromCharCode(data.charCodeAt(i) ^ pass.charCodeAt(i % pass.length));
-        }
-        const b64 = btoa(encrypted);
+        const encoder = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey(
+            "raw", encoder.encode(pass), "PBKDF2", false, ["deriveKey"]
+        );
+        const key = await crypto.subtle.deriveKey(
+            { name: "PBKDF2", salt: new Uint8Array(16), iterations: 100000, hash: "SHA-256" },
+            keyMaterial, { name: "AES-GCM", length: 256 }, false, ["encrypt"]
+        );
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const encryptedBuffer = await crypto.subtle.encrypt(
+            { name: "AES-GCM", iv: iv }, key, encoder.encode(data)
+        );
+        
+        // Combine IV + ciphertext and Base64 encode
+        const combined = new Uint8Array(iv.length + encryptedBuffer.byteLength);
+        combined.set(iv);
+        combined.set(new Uint8Array(encryptedBuffer), iv.length);
+        const b64 = btoa(String.fromCharCode(...combined));
         
         const filename = `chain1771_wallet_${currentWallet.address.slice(0,8)}.txt`;
         const blob = new Blob([b64], {type: 'text/plain'});
@@ -348,6 +378,66 @@
         URL.revokeObjectURL(url);
     }
 
+    async function importWallet() {
+        // Create a hidden file input
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.txt,text/plain';
+        input.onchange = async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const b64 = await file.text();
+            const password = prompt("Enter the wallet password:");
+            if (!password) return;
+            
+            try {
+                // Decode Base64
+                const binary = atob(b64.trim());
+                const combined = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    combined[i] = binary.charCodeAt(i);
+                }
+                
+                // Split IV (first 12 bytes) and ciphertext (rest)
+                const iv = combined.slice(0, 12);
+                const ciphertext = combined.slice(12);
+                
+                // Derive the same key as downloadWallet()
+                const encoder = new TextEncoder();
+                const keyMaterial = await crypto.subtle.importKey(
+                    "raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]
+                );
+                const key = await crypto.subtle.deriveKey(
+                    { name: "PBKDF2", salt: new Uint8Array(16), iterations: 100000, hash: "SHA-256" },
+                    keyMaterial, { name: "AES-GCM", length: 256 }, false, ["decrypt"]
+                );
+                
+                // Decrypt
+                const decryptedBuffer = await crypto.subtle.decrypt(
+                    { name: "AES-GCM", iv: iv }, key, ciphertext
+                );
+                const walletJson = new TextDecoder().decode(decryptedBuffer);
+                const wallet = JSON.parse(walletJson);
+                
+                // Save to localStorage
+                currentWallet = wallet;
+                localStorage.setItem('qbc_wallet', JSON.stringify(wallet));
+                
+                // Update UI
+                document.getElementById('walletAddress').textContent = '0x' + wallet.address.slice(0, 18) + '...';
+                document.getElementById('walletAddress').title = wallet.address;
+                await fetchBalance();
+                
+                alert("✅ Wallet imported successfully!\n\nAddress: 0x" + wallet.address.slice(0, 16) + "...");
+            } catch (err) {
+                console.error("Import error:", err);
+                alert("❌ Wrong password or corrupted wallet file.\n\n" + err.message);
+            }
+        };
+        input.click();
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         // ... existing code
 
@@ -358,12 +448,13 @@
         const saved = localStorage.getItem('qbc_wallet');
         if (saved) {
             currentWallet = JSON.parse(saved);
-            document.getElementById('walletAddress').textContent = currentWallet.address.slice(0, 20) + '...';
+            document.getElementById('walletAddress').textContent = '0x' + currentWallet.address.slice(0, 24) + '...';
             document.getElementById('walletAddress').title = currentWallet.address;
             fetchBalance();
         }
 
         document.getElementById('createWalletBtn').addEventListener('click', createWallet);
+        document.getElementById('importWalletBtn').addEventListener('click', importWallet);
         document.getElementById('backupWalletBtn').addEventListener('click', downloadWallet);
         document.getElementById('showWalletBtn').addEventListener('click', showWallet);
         document.getElementById('startMiningBtn').addEventListener('click', startMining);

@@ -3,3 +3,7 @@ chain1771_wallets.json
 chain1771_wallet_*.txt
 __pycache__/
 *.pyc
+guardian_keys.json
+chain1771_ledger.json
+*.working
+*.working

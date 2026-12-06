@@ -1,0 +1,23 @@
+# Chain 1771 — CANONICAL GENESIS BLOCK
+# DO NOT EDIT. This defines the chain's identity.
+# Hash algorithm: SHA-512 (128 hex chars)
+# Address algorithm: SHA3-512 (128 hex chars)
+
+GENESIS_BLOCK = {
+    "height": 0,
+    "timestamp": 1796557911.3131676,
+    "previous_hash": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactions": [
+        {
+            "from": "SYSTEM",
+            "to": "42b6666f2d473aa22f3b93813e5675fddd64f85b86cafd49ad601d804ad3a5b5916c1623cc80af4ce9f2b74e37338912b08a3693f22e2eb789576b5a379fd4fc",
+            "amount": 0,
+            "type": "GENESIS"
+        }
+    ],
+    "nonce": 0,
+    "difficulty": 6,
+    "hash": "83197fe4e5a9d7c0490a211fb8dbc71e9f54ec1f87e1fdea3b730a258789389fd39132518659abfe3558126def802257662432cc979ca76c1dc30cb637df8562"
+}
+GENESIS_HASH = "83197fe4e5a9d7c0490a211fb8dbc71e9f54ec1f87e1fdea3b730a258789389fd39132518659abfe3558126def802257662432cc979ca76c1dc30cb637df8562"
+GUARDIAN_ADDRESS = "42b6666f2d473aa22f3b93813e5675fddd64f85b86cafd49ad601d804ad3a5b5916c1623cc80af4ce9f2b74e37338912b08a3693f22e2eb789576b5a379fd4fc"
