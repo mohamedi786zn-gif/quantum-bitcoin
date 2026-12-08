@@ -270,6 +270,19 @@ def get_history(address):
                 
     return jsonify({"history": history})
 
+
+@app.route('/nur/status', methods=['GET'])
+def nur_status():
+    return jsonify({
+        "name": "Quantum Bitcoin (Chain 1771)",
+        "chain_height": len(ledger["chain"]),
+        "supply": sum(ledger["balances"].values()) / SATOSHI,
+        "max_supply": 21000000,
+        "treasury_balance": ledger["balances"].get(TREASURY_ADDRESS, 0) / SATOSHI,
+        "difficulty": get_current_difficulty(len(ledger["chain"])),
+        "latest_block_hash": ledger["chain"][-1]["hash"] if ledger["chain"] else "N/A"
+    })
+
 @app.route('/mine/template', methods=['GET'])
 def mine_template():
     miner_address = request.args.get('miner')
