@@ -58,7 +58,7 @@
         <div class="metric-box"><span class="value" id="chainHeight">0</span><span class="label">Height</span></div>
         <div class="metric-box"><span class="value" id="totalSupply">0</span><span class="label">Supply</span></div>
         <div class="metric-box"><span class="value" id="blockReward">50</span><span class="label">Reward</span></div>
-        <div class="metric-box" style="border-color: #00E5FF;"><span class="value" id="treasuryBalance" style="color: #00E5FF;">0.00</span><span class="label">Treasury</span></div>
+        <div class="metric-box" style="border-color: #00E5FF;"><span class="value" id="treasuryBalance" style="color: #00E5FF;">0.00</span><span class="label">Treasury Fund</span></div>
     </div>
 </header>
 
@@ -243,7 +243,7 @@
                 
                 // Find transfers, taxes, or fees in this block
                 const tx = block.transactions.find(t => t.type === "TRANSFER");
-                const tax = block.transactions.find(t => t.type === "TREASURY_TAX" || t.type === "TREASURY_FEE");
+                const tax = block.transactions.find(t => t.type === "TREASURY_FEE");
 
                 if (tx) {
                     const txid = tx.tx_id ? tx.tx_id.slice(0,16) + "..." : "LEGACY BLOCK";
@@ -256,7 +256,7 @@
                 if (tax) {
                     const taxAmount = (tax.amount / 100000000).toFixed(4);
                     txDetails += `<div style="font-size:0.55rem; color:#D4AF37; margin-top:4px;">
-                        <span style="color:#00E5FF;">TREASURY:</span> +${taxAmount} QBC (${tax.type})
+                        <span style="color:#00E5FF;">TREASURY ALLOCATION:</span> +${taxAmount} QBC
                     </div>`;
                 }
                 
@@ -282,38 +282,61 @@
     async function fetchHistory() {
         if (!currentWallet) return;
         const container = document.getElementById('walletHistory');
-        container.innerHTML = '<div style="color:var(--gray); text-align:center;">Loading...</div>';
         
         try {
             const res = await fetch(`${API_BASE}/history/${currentWallet.address}`);
             const data = await res.json();
             
-            if (data.history.length === 0) {
-                container.innerHTML = '<div style="color:var(--gray); text-align:center;">No transactions yet.</div>';
+            if (!data.history || data.history.length === 0) {
+                container.innerHTML = '<div style="color:var(--gray); text-align:center; padding: 10px;">No transactions yet.</div>';
                 return;
             }
 
             container.innerHTML = data.history.map(tx => {
-                let color = tx.type === "RECEIVED" || tx.type === "MINED" || tx.type === "TREASURY_TAX" ? "#00FF7F" : "#FF4444";
-                let sign = tx.type === "RECEIVED" || tx.type === "MINED" || tx.type === "TREASURY_TAX" ? "+" : "-";
+                let color = "#8A94A6"; // default gray
+                let sign = "";
+                let label = "";
+                let detail = "";
                 
-                let label = "Received from";
-                if (tx.type === "MINED") label = "Mined Block";
-                else if (tx.type === "SENT") label = "Sent to";
-                else if (tx.type === "TREASURY_TAX" || tx.type === "TREASURY_FEE") label = "Treasury Tax";
+                // Format the amount to 4 decimal places
+                const amt = tx.amount.toFixed(4);
 
-                let shortAddr = tx.counterparty !== "COINBASE" ? tx.counterparty.slice(0, 8) + "..." : "COINBASE";
-                
-                return `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #333;">
-                    <div>
-                        <div style="color:var(--gray);">${label} ${shortAddr}</div>
-                        <div style="color:#555; font-size:0.55rem;">Block #${tx.block}</div>
+                if (tx.type === "MINED") {
+                    color = "#00FF7F"; // Green
+                    sign = "+";
+                    label = "Mined Block";
+                    detail = `Block #${tx.block}`;
+                } else if (tx.type === "RECEIVED") {
+                    color = "#00FF7F"; // Green
+                    sign = "+";
+                    label = `Received from ${tx.counterparty.slice(0, 8)}...`;
+                    detail = `Block #${tx.block} | TX: ${tx.tx_id.slice(0, 8)}...`;
+                } else if (tx.type === "SENT") {
+                    color = "#FF4444"; // Red
+                    sign = "-";
+                    label = `Sent to ${tx.counterparty.slice(0, 8)}...`;
+                    detail = `Block #${tx.block} | TX: ${tx.tx_id.slice(0, 8)}...`;
+                } else if (tx.type === "TREASURY_FEE" || tx.type === "TREASURY_TAX") {
+                    color = "#00E5FF"; // Cyan
+                    sign = "+";
+                    label = "Treasury Allocation";
+                    detail = `Block #${tx.block}`;
+                }
+
+                return `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+                    <div style="flex:1;">
+                        <div style="color:#e8e8f0; font-weight:600; font-size:0.75rem;">${label}</div>
+                        <div style="color:#8A94A6; font-size:0.55rem; margin-top:2px;">${detail}</div>
                     </div>
-                    <div style="color:${color}; font-weight:bold;">${sign}${tx.amount.toFixed(2)} QBC</div>
+                    <div style="color:${color}; font-weight:bold; font-size:0.8rem;">
+                        ${sign}${amt} QBC
+                    </div>
                 </div>`;
             }).join('');
+            
         } catch (e) {
-            container.innerHTML = '<div style="color:#FF4444; text-align:center;">Failed to load history.</div>';
+            console.error(e);
+            container.innerHTML = '<div style="color:#FF4444; text-align:center; padding: 10px;">Failed to load history. Retrying...</div>';
         }
     }
 
@@ -407,12 +430,22 @@
         document.getElementById('txStatus').textContent = "Verifying & Signing (Argon2id)...";
         
         try {
+            // Convert to Quants locally to ensure exact decimal handling
+            const amount_quants = Math.floor(parseFloat(amount) * 100000000);
+            const priority_fee_quants = Math.floor(0.005 * 100000000);
+
             const res = await fetch(`${API_BASE}/sign_and_send`, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({
-                    sender: currentWallet.address, receiver: receiver, amount: amount,
-                    priority_fee: 0.005, secret_key: currentWallet.secret_key, public_key: currentWallet.public_key
+                    sender: currentWallet.address, 
+                    receiver: receiver, 
+                    amount: amount, // Send the string for display/parsing
+                    amount_quants: amount_quants,
+                    priority_fee: 0.005,
+                    priority_fee_quants: priority_fee_quants,
+                    secret_key: currentWallet.secret_key, 
+                    public_key: currentWallet.public_key
                 })
             });
             const data = await res.json();

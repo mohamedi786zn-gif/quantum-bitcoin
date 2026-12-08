@@ -3,6 +3,7 @@ from flask_cors import CORS
 import hashlib
 import time
 import json
+from decimal import Decimal, InvalidOperation
 import os
 from dilithium_py.ml_dsa import ML_DSA_87
 from genesis_block import GENESIS_BLOCK, GENESIS_HASH, GUARDIAN_ADDRESS
@@ -44,6 +45,7 @@ RETARGET_INTERVAL = 10   # Adjust difficulty every 10 blocks
 SATOSHI = 100000000
 
 import json
+from decimal import Decimal, InvalidOperation
 try:
     with open("treasury_wallet.json", "r") as f:
         treasury_data = json.load(f)
@@ -189,39 +191,43 @@ def sign_and_send():
         receiver = data['receiver'].strip().lower()
         if receiver.startswith("0x"): receiver = receiver[2:]
         
-        amount = float(data['amount'])
-        amount_quants = int(amount * SATOSHI)
-        # 1% flat transaction fee
-        fee_quants = int(amount_quants * 0.01) 
-        if fee_quants < 10000: # Minimum fee of 0.0001 QBC
-            fee_quants = 10000
-        total_cost = amount_quants + fee_quants
+        # Use the exact integer quants sent by the frontend
+        amount_quants = int(data['amount_quants'])
+        priority_fee_quants = int(data['priority_fee_quants'])
+        
+        if amount_quants <= 0: return jsonify({"error": "Amount must be > 0"}), 400
+        if priority_fee_quants < 0: return jsonify({"error": "Fee cannot be negative"}), 400
+
+        # The 1% Fee
+        tx_fee_quants = int(amount_quants * 0.01)
+        if tx_fee_quants < 10000: tx_fee_quants = 10000 
+        
+        total_deduction = amount_quants + tx_fee_quants + priority_fee_quants
         
         sk_hex = data.get('secret_key')
         pk_hex = data.get('public_key')
         if not sk_hex or not pk_hex:
-            return jsonify({"error": "Secret key and public key required"}), 400
+            return jsonify({"error": "Keys required"}), 400
             
         sk = bytes.fromhex(sk_hex)
         pk = bytes.fromhex(pk_hex)
         
         calculated_addr = hashlib.sha3_512(pk).hexdigest()
         if calculated_addr != sender:
-            return jsonify({"error": "Public key does not match sender"}), 400
+            return jsonify({"error": "Public key mismatch"}), 400
             
-        # Verify the secret key matches the public key by signing a test message
         test_msg = b"verify_key_match"
         test_sig = ML_DSA_87.sign(sk, test_msg)
         if not ML_DSA_87.verify(pk, test_msg, test_sig):
-            return jsonify({"error": "Secret key does not match public key"}), 400
+            return jsonify({"error": "Secret key mismatch"}), 400
             
-        tx_string = f"{sender}:{receiver}:{int(amount)}:{priority_fee}".encode()
+        # STRICT SIGNING STRING (Matches Frontend)
+        tx_string = f"{sender}:{receiver}:{amount_quants}:{priority_fee_quants}".encode()
         signature = ML_DSA_87.sign(sk, tx_string)
         
-        if ledger["balances"].get(sender, 0) < total_cost:
-            return jsonify({"error": "Insufficient funds"}), 400
+        if ledger["balances"].get(sender, 0) < total_deduction:
+            return jsonify({"error": "Insufficient funds (Amount + Fees)"}), 400
             
-        # Generate a unique TXID (Hash of the sender, receiver, amount, and time)
         tx_raw = f"{sender}:{receiver}:{amount_quants}:{time.time()}".encode()
         tx_id = hashlib.sha512(tx_raw).hexdigest()
         
@@ -229,16 +235,25 @@ def sign_and_send():
             "tx_id": tx_id,
             "from": sender, "to": receiver, 
             "amount": amount_quants, 
-            "fee": fee_quants, 
-            "total_fee": total_fee, 
+            "fee": tx_fee_quants,
+            "priority_fee": priority_fee_quants,
             "type": "TRANSFER"
         })
+        
         ledger["mempool"].sort(key=lambda tx: tx["priority_fee"], reverse=True)
         save_ledger()
         
-        return jsonify({"success": True, "message": "Transaction signed and added to mempool"})
+        return jsonify({"success": True, "message": "Added to mempool"})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+
+
+
+@app.route('/mine/template', methods=['GET'])
+
+
 
 
 @app.route('/history/<address>', methods=['GET'])
@@ -246,11 +261,10 @@ def get_history(address):
     if address.startswith("0x"): address = address[2:]
     history = []
     
-    # Scan the chain backwards (newest first)
     for block in reversed(ledger["chain"]):
         for tx in block.get("transactions", []):
             tx_type = tx.get("type")
-            # If the user sent or received funds
+            
             if tx_type == "TRANSFER" and (tx["from"] == address or tx["to"] == address):
                 direction = "SENT" if tx["from"] == address else "RECEIVED"
                 history.append({
@@ -261,7 +275,6 @@ def get_history(address):
                     "counterparty": tx["to"] if direction == "SENT" else tx["from"],
                     "timestamp": block["timestamp"]
                 })
-            # If the user mined the block
             elif tx_type == "REWARD" and tx["to"] == address:
                 history.append({
                     "block": block["height"],
@@ -271,10 +284,17 @@ def get_history(address):
                     "counterparty": "COINBASE",
                     "timestamp": block["timestamp"]
                 })
+            elif tx_type in ["TREASURY_FEE", "TREASURY_TAX"] and tx["to"] == address:
+                 history.append({
+                    "block": block["height"],
+                    "type": "TREASURY_FEE",
+                    "amount": tx["amount"] / SATOSHI,
+                    "tx_id": "N/A",
+                    "counterparty": "NETWORK",
+                    "timestamp": block["timestamp"]
+                })
                 
     return jsonify({"history": history})
-
-@app.route('/mine/template', methods=['GET'])
 
 @app.route('/mine/template', methods=['GET'])
 def mine_template():
@@ -302,7 +322,7 @@ def mine_template():
         block_txs.insert(0, {"from": "COINBASE", "to": miner_address, "amount": miner_reward, "type": "REWARD"})
     
     if treasury_tax > 0:
-        block_txs.insert(1, {"from": "COINBASE", "to": TREASURY_ADDRESS, "amount": treasury_tax, "type": "TREASURY_TAX"})
+        block_txs.insert(1, {"from": "COINBASE", "to": TREASURY_ADDRESS, "amount": treasury_tax, "type": "TREASURY_FEE"})
     
     # Transactions fees (1%) also go to the Treasury
     if total_fees > 0:
@@ -347,7 +367,7 @@ def mine():
     for tx in template["transactions"]:
         if tx["type"] == "REWARD":
             ledger["balances"][tx["to"]] = ledger["balances"].get(tx["to"], 0) + tx["amount"]
-        elif tx["type"] == "TREASURY_TAX" or tx["type"] == "TREASURY_FEE":
+        elif tx["type"] == "TREASURY_FEE" or tx["type"] == "TREASURY_FEE":
             ledger["balances"][tx["to"]] = ledger["balances"].get(tx["to"], 0) + tx["amount"]
         elif tx["type"] == "TRANSFER":
             tx_id = f"{tx['from']}:{tx['to']}:{tx['amount']}:{tx['fee']}"
