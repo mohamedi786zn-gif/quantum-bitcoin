@@ -35,25 +35,7 @@ TARGET_BLOCK_TIME = 600
 RETARGET_INTERVAL = 10
 
 
-# === CONFIGURATION ===
-BASE_FEE = 100000        # 0.001 QBC in Quants (8 decimals)
-DUST_THRESHOLD = 10000   # 0.0001 QBC in Quants
-MAX_MEMPOOL_SIZE = 100
-BLOCK_MAX_TXS = 10
-TARGET_BLOCK_TIME = 600  # 10 minutes in seconds
-RETARGET_INTERVAL = 10   # Adjust difficulty every 10 blocks
-SATOSHI = 100000000
 
-import json
-from decimal import Decimal, InvalidOperation
-try:
-    with open("treasury_wallet.json", "r") as f:
-        treasury_data = json.load(f)
-        TREASURY_ADDRESS = treasury_data["address"]
-        print(f"💰 Treasury Address Loaded: {TREASURY_ADDRESS[:16]}...")
-except Exception as e:
-    TREASURY_ADDRESS = TREASURY_ADDRESS
-    print(f"⚠️ Treasury wallet not found. Using fallback.")
       # 1 QBC = 100,000,000 Quants
 
 def load_ledger():
@@ -246,14 +228,6 @@ def sign_and_send():
         return jsonify({"success": True, "message": "Added to mempool"})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-
-
-
-
-
-@app.route('/mine/template', methods=['GET'])
-
-
 
 
 @app.route('/history/<address>', methods=['GET'])
