@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏛️ Quantum Bitcoin — Chain 1771</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/argon2-browser@1.18.0/dist/argon2-bundled.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0a0a2a; color: #e8e8f0; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; padding: 16px; min-height: 100vh; }
+        :root { --gold: #D4AF37; --green: #00FF7F; --gray: #8A94A6; --radius: 16px; }
+        .gold { color: var(--gold); }
+        .green { color: var(--green); }
+        .gray { color: var(--gray); }
+        header { background: linear-gradient(145deg, #141b2b, #1a2336); border-radius: var(--radius); padding: 16px 24px; border: 1px solid rgba(212, 175, 55, 0.08); margin-bottom: 16px; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .logo h1 { font-size: 1.2rem; font-weight: 700; color: var(--gold); }
+        .status-badge { padding: 4px 16px; border-radius: 30px; font-size: 10px; font-weight: 600; text-transform: uppercase; background: rgba(0, 255, 127, 0.15); border: 1px solid var(--green); color: var(--green); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin: 16px 0; }
+        .card { background: rgba(20, 27, 43, 0.8); border-radius: 12px; padding: 16px; border: 1px solid rgba(212, 175, 55, 0.08); }
+        .card h3 { color: var(--gold); margin-bottom: 12px; font-size: 1rem; }
+        .canvas-container { width: 100%; height: 200px; background: #0a0a1a; border-radius: 10px; overflow: hidden; border: 1px solid rgba(212, 175, 55, 0.1); }
+        #threeCanvas { width: 100%; height: 100%; display: block; }
+        .btn { background: linear-gradient(135deg, var(--gold), #b8860b); border: none; padding: 8px 16px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; color: #0a0a2a; cursor: pointer; transition: 0.3s; margin: 4px; width: 100%; }
+        .btn-green { background: linear-gradient(135deg, #00FF7F, #00cc66); color: #0a0a2a; }
+        .btn-danger { background: linear-gradient(135deg, #FF4444, #cc0000); color: white; }
+        .btn-sm { padding: 4px 8px; font-size: 0.6rem; width: auto; margin: 0; }
+        .metric-box { display: inline-block; background: rgba(20, 27, 43, 0.6); border-radius: 8px; padding: 6px 12px; margin: 2px; text-align: center; border: 1px solid rgba(212, 175, 55, 0.1); }
+        .metric-box .value { font-size: 1rem; font-weight: 700; color: var(--gold); }
+        .metric-box .label { font-size: 0.45rem; color: var(--gray); text-transform: uppercase; display: block; }
+        .wallet-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.03); font-size: 0.7rem; }
+        input, select { background: rgba(0,0,0,0.3); border: 1px solid var(--gold); color: white; padding: 8px; border-radius: 6px; width: 100%; margin-bottom: 8px; font-family: monospace; font-size: 0.7rem; }
+        
+        .key-box { background: #000; border: 1px solid var(--green); padding: 10px; border-radius: 6px; font-family: monospace; font-size: 0.65rem; word-break: break-all; color: var(--green); margin-bottom: 8px; display: none; position: relative; }
+        .key-box-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid #333; padding-bottom: 4px; }
+        .key-box-title { font-size: 0.55rem; color: var(--gray); text-transform: uppercase; }
+        
+        .miner-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; background: #000; padding: 12px; border-radius: 8px; border: 1px solid #333; margin-top: 12px; text-align: center; font-family: monospace; }
+        .miner-stats div { color: var(--gray); font-size: 0.6rem; }
+        .miner-stats span { display: block; color: var(--cyan, #00E5FF); font-size: 0.9rem; font-weight: bold; margin-top: 4px; }
+        .status-msg { font-size: 0.65rem; color: var(--gray); margin-top: 8px; text-align: center; min-height: 20px; }
+        
+        .ledger-item { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 6px 0; font-size: 0.6rem; display: flex; justify-content: space-between; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-content">
+        <div class="logo">
+            <h1>🏛️ QUANTUM BITCOIN</h1>
+            <div class="sub">Chain 1771 · v9.0 Architecture</div>
+        </div>
+        <div><span class="status-badge" id="networkStatus">🔴 Node Offline</span></div>
+    </div>
+    <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;">
+        <div class="metric-box"><span class="value" id="chainHeight">0</span><span class="label">Height</span></div>
+        <div class="metric-box"><span class="value" id="totalSupply">0</span><span class="label">Supply</span></div>
+        <div class="metric-box"><span class="value" id="blockReward">50</span><span class="label">Reward</span></div>
+        <div class="metric-box" style="border-color: #00E5FF;"><span class="value" id="treasuryBalance" style="color: #00E5FF;">0.00</span><span class="label">Treasury</span></div>
+    </div>
+</header>
+
+<div class="grid">
+    <div class="card">
+        <h3>🌀 3DHI QUANTUM CORE</h3>
+        <div class="canvas-container"><canvas id="threeCanvas"></canvas></div>
+        <div id="miningStatus" class="status-msg">Idle</div>
+    </div>
+
+    <div class="card">
+        <h3>💳 SOVEREIGN WALLET</h3>
+        <div class="wallet-row"><span class="gray">Address</span><span id="walletAddress" style="font-family:monospace;">Not connected</span></div>
+        <div class="wallet-row"><span class="gray">QBC Balance</span><span class="gold" id="qbcBalance">0.00</span></div>
+        
+        <button class="btn" id="createWalletBtn">🆕 Generate New Wallet</button>
+        <button class="btn" id="importWalletBtn" style="background: #555; color: white;">📥 Import Wallet Backup</button>
+        
+        <div style="margin-top:12px; border-top: 1px solid #333; padding-top: 12px;">
+            <button class="btn" id="showAddressBtn" style="background: #555; color: white;">📋 Show Public Address</button>
+            <div id="publicKeyBox" class="key-box">
+                <div class="key-box-header">
+                    <span class="key-box-title">Public Address</span>
+                    <button class="btn btn-sm" onclick="copyToClipboard('pubKeyText', this)">Copy</button>
+                </div>
+                <div id="pubKeyText"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="grid">
+    <div class="card">
+        <h3>⛏️ MINING ENGINE</h3>
+        <button class="btn btn-green" id="startMiningBtn">▶ START MINING</button>
+        <button class="btn btn-danger" id="stopMiningBtn" disabled>⏹ STOP MINING</button>
+        
+        <div class="miner-stats">
+            <div>BLOCK HEIGHT<span id="mineHeight">-</span></div>
+            <div>HASHRATE<span id="hashRate">0 H/s</span></div>
+            <div>NONCE<span id="nonceDisplay">0</span></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>🔗 SEND QBC</h3>
+        <input type="text" id="sendAddress" placeholder="Recipient Address">
+        <input type="number" id="sendAmount" placeholder="Amount (QBC)">
+        <input type="password" id="sendPassword" placeholder="Your Password (to sign)">
+        <button class="btn" id="sendBtn">Sign & Send Transaction</button>
+        <div id="txStatus" class="status-msg"></div>
+    </div>
+</div>
+
+<div class="card">
+    <h3>📋 WALLET HISTORY</h3>
+    <div id="walletHistory" style="max-height: 250px; overflow-y: auto; font-size: 0.7rem; font-family: monospace;">
+        <div style="color:var(--gray); text-align:center;">No wallet loaded.</div>
+    </div>
+</div>
+
+<div class="card" style="border-color: #00E5FF; margin-bottom: 16px;">
+    <h3 style="color: #00E5FF;">🏦 NETWORK TREASURY</h3>
+    <div style="font-size: 0.7rem; display: flex; justify-content: space-between;">
+        <span class="gray">Waqf & Dev Fund</span>
+        <span id="treasuryDetail" style="color: #00E5FF; font-weight: bold;">0.0000 QBC</span>
+    </div>
+    <div style="font-size: 0.55rem; color: #888; margin-top: 8px;">
+        Funded by: 10% Miner Tax + 1% Transaction Fees.
+    </div>
+</div>
+
+<div class="card">
+    <h3>📜 BLOCK EXPLORER</h3>
+    <div id="ledgerEntries" style="max-height: 250px; overflow-y: auto;"></div>
+</div>
+
+<script>
+    const API_BASE = window.location.origin;
+    let currentWallet = null;
+    let isMining = false;
+    let totalHashes = 0;
+    let lastKnownHeight = 0;
+    let pendingTxs = new Set(); // Track txs sent by this user
+    
+    // 3D Engine
+    let scene, camera, renderer, coreMesh, time = 0;
+    function initThree() {
+        const container = document.querySelector('.canvas-container');
+        const canvas = document.getElementById('threeCanvas');
+        scene = new THREE.Scene(); scene.background = new THREE.Color(0x0a0a1a);
+        camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(0, 0, 3);
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        scene.add(new THREE.AmbientLight(0x404060));
+        const keyLight = new THREE.DirectionalLight(0xD4AF37, 1); keyLight.position.set(2, 3, 4); scene.add(keyLight);
+        coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 3), new THREE.MeshStandardMaterial({ color: 0xD4AF37, metalness: 0.7, roughness: 0.2, emissive: 0x1a1a3a }));
+        scene.add(coreMesh);
+        animate();
+    }
+    function animate() {
+        requestAnimationFrame(animate); time += 0.01;
+        if (coreMesh) { 
+            coreMesh.rotation.x = time * 0.2; coreMesh.rotation.y = time * 0.3; 
+            if(isMining) coreMesh.scale.setScalar(1 + Math.sin(time * 10) * 0.05); 
+            else coreMesh.scale.setScalar(1); 
+        }
+        renderer.render(scene, camera);
+    }
+
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+
+    function bufToHex(buffer) { return Array.from(new Uint8Array(buffer)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+    function b64ToUint8(b64) { const binary = atob(b64); const bytes = new Uint8Array(binary.length); for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i); return bytes; }
+    function uint8ToB64(bytes) { let binary = ''; for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]); return btoa(binary); }
+
+    const dom = {
+        status: document.getElementById('networkStatus'), height: document.getElementById('chainHeight'),
+        supply: document.getElementById('totalSupply'), reward: document.getElementById('blockReward'),
+        addr: document.getElementById('walletAddress'), bal: document.getElementById('qbcBalance'),
+        pubBox: document.getElementById('publicKeyBox'), pubText: document.getElementById('pubKeyText'),
+        mineHeight: document.getElementById('mineHeight'), hashRate: document.getElementById('hashRate'),
+        nonce: document.getElementById('nonceDisplay'), ledger: document.getElementById('ledgerEntries')
+    };
+
+    function copyToClipboard(elementId, btnElement) {
+        navigator.clipboard.writeText(document.getElementById(elementId).innerText).then(() => {
+            const originalText = btnElement.innerText;
+            btnElement.innerText = "Copied!";
+            setTimeout(() => { btnElement.innerText = originalText; }, 2000);
+        });
+    }
+
+    // --- ARGON2ID KEY DERIVATION ---
+    async function deriveKeyArgon2(password, salt) {
+        const result = await argon2.hash({
+            pass: password, salt: salt, type: argon2.ArgonType.Argon2id,
+            mem: 32768, time: 2, parallelism: 1, hashLen: 32 // 32MB RAM, 2 iterations (faster for mobile)
+        });
+        return result.hash;
+    }
+
+    // --- API & NOTIFICATIONS ---
+    async function fetchStatus() {
+        try {
+            const res = await fetch(`${API_BASE}/status`);
+            const data = await res.json();
+            
+            // --- RECEIVE NOTIFICATION LOGIC ---
+            if (lastKnownHeight > 0 && data.height > lastKnownHeight) {
+                // A new block was mined!
+                const lastBlock = data.chain[data.chain.length - 1];
+                const receivedTx = lastBlock.transactions.find(tx => tx.to === currentWallet?.address && tx.type === "TRANSFER");
+                const sentTx = lastBlock.transactions.find(tx => tx.from === currentWallet?.address && tx.type === "TRANSFER");
+
+                if (receivedTx) alert(`💰 INCOMING: You received ${receivedTx.amount / 100000000} QBC!`);
+                if (sentTx) alert(`✅ CONFIRMED: Your transaction of ${sentTx.amount / 100000000} QBC was mined in Block #${data.height - 1}!`);
+            }
+            lastKnownHeight = data.height;
+
+            dom.height.textContent = data.height;
+            const remaining = data.max_supply ? (data.max_supply - data.supply) : 21000000;
+            dom.supply.textContent = remaining.toLocaleString();
+            // SAFE UPDATE FOR TREASURY
+            if (data.treasury_balance !== undefined) {
+                const tb = document.getElementById('treasuryBalance');
+                if (tb) tb.textContent = data.treasury_balance.toFixed(4);
+                
+                const td = document.getElementById('treasuryDetail');
+                if (td) td.textContent = data.treasury_balance.toFixed(4) + " QBC";
+            }
+            dom.reward.textContent = data.reward;
+            dom.status.textContent = "🟢 Node Online";
+            dom.status.style.color = "#00FF7F";
+            dom.status.style.borderColor = "#00FF7F";
+            
+            // Render Ledger
+            dom.ledger.innerHTML = data.chain.slice().reverse().map(block => {
+                let txDetails = "";
+                
+                // Find transfers, taxes, or fees in this block
+                const tx = block.transactions.find(t => t.type === "TRANSFER");
+                const tax = block.transactions.find(t => t.type === "TREASURY_TAX" || t.type === "TREASURY_FEE");
+
+                if (tx) {
+                    const txid = tx.tx_id ? tx.tx_id.slice(0,16) + "..." : "LEGACY BLOCK";
+                    const displayAmount = (tx.amount / 100000000).toFixed(4);
+                    txDetails += `<div style="font-size:0.55rem; color:#8A94A6; margin-top:4px;">
+                        <span style="color:#00E5FF;">TX: ${txid}</span> | ${displayAmount} QBC
+                    </div>`;
+                }
+
+                if (tax) {
+                    const taxAmount = (tax.amount / 100000000).toFixed(4);
+                    txDetails += `<div style="font-size:0.55rem; color:#D4AF37; margin-top:4px;">
+                        <span style="color:#00E5FF;">TREASURY:</span> +${taxAmount} QBC (${tax.type})
+                    </div>`;
+                }
+                
+                return `<div class="ledger-item" style="flex-direction:column; align-items:flex-start; padding: 8px 0; border-bottom: 1px solid #333;">
+                    <div style="display:flex; justify-content:space-between; width:100%;">
+                        <span class="gold">#${block.height}</span>
+                        <span class="gray">${block.hash.slice(0,16)}...</span>
+                        <span class="green">${block.transactions[0].type}</span>
+                    </div>
+                    ${txDetails}
+                </div>`;
+            }).join('');
+            
+            fetchBalance();
+            if (currentWallet) fetchHistory();
+            return data;
+        } catch (e) {
+            dom.status.textContent = "🔴 Node Offline";
+            return null;
+        }
+    }
+
+    async function fetchHistory() {
+        if (!currentWallet) return;
+        const container = document.getElementById('walletHistory');
+        container.innerHTML = '<div style="color:var(--gray); text-align:center;">Loading...</div>';
+        
+        try {
+            const res = await fetch(`${API_BASE}/history/${currentWallet.address}`);
+            const data = await res.json();
+            
+            if (data.history.length === 0) {
+                container.innerHTML = '<div style="color:var(--gray); text-align:center;">No transactions yet.</div>';
+                return;
+            }
+
+            container.innerHTML = data.history.map(tx => {
+                let color = tx.type === "RECEIVED" || tx.type === "MINED" || tx.type === "TREASURY_TAX" ? "#00FF7F" : "#FF4444";
+                let sign = tx.type === "RECEIVED" || tx.type === "MINED" || tx.type === "TREASURY_TAX" ? "+" : "-";
+                
+                let label = "Received from";
+                if (tx.type === "MINED") label = "Mined Block";
+                else if (tx.type === "SENT") label = "Sent to";
+                else if (tx.type === "TREASURY_TAX" || tx.type === "TREASURY_FEE") label = "Treasury Tax";
+
+                let shortAddr = tx.counterparty !== "COINBASE" ? tx.counterparty.slice(0, 8) + "..." : "COINBASE";
+                
+                return `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #333;">
+                    <div>
+                        <div style="color:var(--gray);">${label} ${shortAddr}</div>
+                        <div style="color:#555; font-size:0.55rem;">Block #${tx.block}</div>
+                    </div>
+                    <div style="color:${color}; font-weight:bold;">${sign}${tx.amount.toFixed(2)} QBC</div>
+                </div>`;
+            }).join('');
+        } catch (e) {
+            container.innerHTML = '<div style="color:#FF4444; text-align:center;">Failed to load history.</div>';
+        }
+    }
+
+    async function fetchBalance() {
+        if (!currentWallet) return;
+        const res = await fetch(`${API_BASE}/balance/${currentWallet.address}`);
+        const data = await res.json();
+        dom.bal.textContent = data.balance.toFixed(2);
+    }
+
+    // --- WALLET LOGIC ---
+    async function createWallet() {
+        const pass = prompt("Set a password to secure this wallet (Min 8 chars):");
+        if (!pass || pass.length < 8) return alert("Password too short.");
+        
+        // Generate Real ML-DSA Keys
+        const res = await fetch(`${API_BASE}/create_wallet`, { method: 'POST' });
+        const keys = await res.json();
+        
+        // Encrypt locally
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const aesKeyRaw = await deriveKeyArgon2(pass, salt);
+        const aesKey = await crypto.subtle.importKey("raw", aesKeyRaw, "AES-GCM", false, ["encrypt", "decrypt"]);
+        
+        const payload = JSON.stringify(keys);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const encryptedBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, aesKey, enc.encode(payload));
+
+        const combined = new Uint8Array(salt.length + iv.length + encryptedBuffer.byteLength);
+        combined.set(salt); combined.set(iv, salt.length); combined.set(new Uint8Array(encryptedBuffer), salt.length + iv.length);
+        
+        const b64Blob = uint8ToB64(combined);
+        const filename = `chain1771_wallet_${keys.address.slice(0,8)}.txt`;
+        const blob = new Blob([b64Blob], {type: 'text/plain'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+        
+        currentWallet = keys;
+        localStorage.setItem('qbc_wallet', JSON.stringify(keys));
+        updateWalletUI();
+        alert("✅ Wallet Generated! Backup file downloaded. Keep it safe!");
+    }
+
+    async function importWallet() {
+        const input = document.createElement('input'); input.type = 'file'; input.accept = '.txt';
+        input.onchange = async (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            const b64 = await file.text();
+            const pass = prompt("Enter the wallet password:"); if (!pass) return;
+            
+            try {
+                const combined = b64ToUint8(b64.trim());
+                const salt = combined.slice(0, 16); const iv = combined.slice(16, 28); const ciphertext = combined.slice(28);
+                
+                const aesKeyRaw = await deriveKeyArgon2(pass, salt);
+                const aesKey = await crypto.subtle.importKey("raw", aesKeyRaw, "AES-GCM", false, ["encrypt", "decrypt"]);
+                
+                const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, aesKey, ciphertext);
+                currentWallet = JSON.parse(dec.decode(decrypted));
+                localStorage.setItem('qbc_wallet', JSON.stringify(currentWallet));
+                updateWalletUI();
+                alert("✅ Wallet Imported Successfully!");
+            } catch (e) { alert("❌ Invalid password or file."); }
+        };
+        input.click();
+    }
+
+    function toggleKeyBox(box, textElement, content) {
+        if (box.style.display === 'block') { box.style.display = 'none'; } 
+        else { textElement.innerText = content; box.style.display = 'block'; }
+    }
+
+    function updateWalletUI() {
+        if (currentWallet) {
+            dom.addr.textContent = '0x' + currentWallet.address.slice(0, 16) + '...';
+            dom.addr.title = currentWallet.address;
+            fetchBalance();
+        } else {
+            dom.addr.textContent = "Not connected"; dom.bal.textContent = "0.00";
+        }
+    }
+
+    // --- SEND LOGIC ---
+    async function sendTransaction() {
+        if (!currentWallet) return alert("No wallet loaded.");
+        const receiver = document.getElementById('sendAddress').value;
+        const amount = document.getElementById('sendAmount').value;
+        const pass = document.getElementById('sendPassword').value;
+        if (!receiver || !amount || !pass) return alert("Fill all fields.");
+
+        document.getElementById('txStatus').textContent = "Verifying & Signing (Argon2id)...";
+        
+        try {
+            const res = await fetch(`${API_BASE}/sign_and_send`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    sender: currentWallet.address, receiver: receiver, amount: amount,
+                    priority_fee: 0.005, secret_key: currentWallet.secret_key, public_key: currentWallet.public_key
+                })
+            });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('txStatus').textContent = "✅ Tx added to mempool! Waiting for block...";
+                document.getElementById('txStatus').style.color = "#00FF7F";
+                document.getElementById('sendAddress').value = ""; document.getElementById('sendAmount').value = ""; document.getElementById('sendPassword').value = "";
+            } else {
+                document.getElementById('txStatus').textContent = "❌ " + data.error; document.getElementById('txStatus').style.color = "#FF4444";
+            }
+        } catch (e) { document.getElementById('txStatus').textContent = "❌ Network error."; }
+    }
+
+    // --- MINING LOGIC ---
+    async function mineBlock() {
+        if (!currentWallet || !isMining) return;
+        document.getElementById('miningStatus').textContent = "🔍 Fetching template...";
+        const res = await fetch(`${API_BASE}/mine/template?miner=${currentWallet.address}`);
+        const data = await res.json();
+        
+        const tpl = data.template_string; const target = "0".repeat(data.template_data.difficulty); const targetHeight = data.template_data.height;
+        dom.mineHeight.textContent = targetHeight;
+        document.getElementById('miningStatus').textContent = `⛏️ Mining Block #${targetHeight} at diff ${data.template_data.difficulty}...`;
+        
+        const encoder = new TextEncoder(); let nonce = 0; const start = performance.now(); let lastStatusCheck = Date.now();
+
+        const loop = async () => {
+            while (isMining) {
+                if (Date.now() - lastStatusCheck > 2000) {
+                    const check = await fetchStatus();
+                    if (check && check.height > targetHeight) {
+                        document.getElementById('miningStatus').textContent = `⚠️ Block found by someone else. Restarting...`;
+                        isMining = false; setTimeout(() => { isMining = true; document.getElementById('startMiningBtn').disabled = true; mineBlock(); }, 1000);
+                        return;
+                    }
+                    lastStatusCheck = Date.now();
+                }
+                const str = tpl.replace('"__NONCE__"', nonce.toString());
+                const hash = await crypto.subtle.digest('SHA-512', encoder.encode(str));
+                const hex = Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+                totalHashes++;
+
+                if (hex.startsWith(target)) {
+                    document.getElementById('miningStatus').textContent = "🎉 Block found! Submitting...";
+                    const submit = await fetch(`${API_BASE}/mine`, {
+                        method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ miner_address: currentWallet.address, nonce: nonce, template_string: tpl, template_hash: data.template_hash })
+                    });
+                    const result = await submit.json();
+                    if (result.success) { document.getElementById('miningStatus').textContent = `💎 Mined Block #${targetHeight}! Reward: ${result.reward} QBC (Minus 10% Tax)`; fetchStatus(); } 
+                    else { document.getElementById('miningStatus').textContent = `❌ Race lost. Restarting...`; }
+                    isMining = false; document.getElementById('startMiningBtn').disabled = false; document.getElementById('stopMiningBtn').disabled = true;
+                    return;
+                }
+                nonce++;
+                if (nonce % 2000 === 0) {
+                    const elapsed = (performance.now() - start) / 1000;
+                    dom.hashRate.textContent = `${Math.round(totalHashes / elapsed).toLocaleString()} H/s`;
+                    dom.nonce.textContent = nonce.toLocaleString();
+                    await new Promise(r => setTimeout(r, 0));
+                }
+            }
+        };
+        await loop();
+    }
+
+    document.getElementById('createWalletBtn').addEventListener('click', createWallet);
+    document.getElementById('importWalletBtn').addEventListener('click', importWallet);
+    document.getElementById('showAddressBtn').addEventListener('click', () => {
+        if (!currentWallet) return alert("No wallet loaded.");
+        toggleKeyBox(dom.pubBox, dom.pubText, currentWallet.address);
+    });
+    document.getElementById('sendBtn').addEventListener('click', sendTransaction);
+    document.getElementById('startMiningBtn').addEventListener('click', () => {
+        if (!currentWallet) return alert("Generate a wallet first!");
+        isMining = true; totalHashes = 0;
+        document.getElementById('startMiningBtn').disabled = true; document.getElementById('stopMiningBtn').disabled = false;
+        mineBlock();
+    });
+    document.getElementById('stopMiningBtn').addEventListener('click', () => {
+        isMining = false; document.getElementById('startMiningBtn').disabled = false; document.getElementById('stopMiningBtn').disabled = true;
+        document.getElementById('miningStatus').textContent = "⏹ Stopped.";
+    });
+
+    fetchStatus(); setInterval(fetchStatus, 5000);
+    const saved = localStorage.getItem('qbc_wallet');
+    if (saved) { currentWallet = JSON.parse(saved); updateWalletUI(); }
+    initThree();
+</script>
+</body>
+</html>
