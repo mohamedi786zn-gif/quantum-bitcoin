@@ -1,0 +1,20 @@
+# Chain 1771 — CANONICAL GENESIS BLOCK (v2)
+# DO NOT EDIT. This defines the chain's identity.
+GENESIS_BLOCK = {
+    "height": 0,
+    "timestamp": 1796752387.5812,
+    "previous_hash": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactions": [
+        {
+            "from": "SYSTEM",
+            "to": "ccc878f9a66f23938b23945628ed406f38c8f2ab34dd7e05a47c8b06d38716934bcedb32f9bfb3e9e2c300cb66f994bb5d2f85e60f2eb1a68eeb61a17586cd02",
+            "amount": 0,
+            "type": "GENESIS"
+        }
+    ],
+    "nonce": 0,
+    "difficulty": 4,
+    "hash": "03f2c78ca3f0fa354ffab27222af8aae06b1c290077d90013b9abbde10720721ef86676508830ce5321b2cdedd7fc8a603caf1a32a1acac253a12fd38434514d"
+}
+GENESIS_HASH = "03f2c78ca3f0fa354ffab27222af8aae06b1c290077d90013b9abbde10720721ef86676508830ce5321b2cdedd7fc8a603caf1a32a1acac253a12fd38434514d"
+GUARDIAN_ADDRESS = "ccc878f9a66f23938b23945628ed406f38c8f2ab34dd7e05a47c8b06d38716934bcedb32f9bfb3e9e2c300cb66f994bb5d2f85e60f2eb1a68eeb61a17586cd02"

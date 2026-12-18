@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌉 Ottoman Sovereign Bridge</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0a0a2a; color:#e8e8f0; font-family:'Inter',system-ui,sans-serif; padding:16px; min-height:100vh; }
+  :root { --gold:#D4AF37; --btc:#F7931A; --gray:#8A94A6; --green:#00FF7F; --red:#FF4444; --purple:#9B59B6; }
+  header { background:linear-gradient(145deg,#141b2b,#1a2336); border-radius:16px; padding:20px; border:1px solid rgba(212,175,55,0.1); margin-bottom:16px; text-align:center; position:relative; }
+  header h1 { color:var(--gold); font-size:1.4rem; margin-bottom:6px; }
+  header p { color:var(--gray); font-size:0.75rem; }
+  .back-btn { position:absolute; left:16px; top:16px; background:rgba(0,0,0,0.3); border:1px solid var(--gray); color:#fff; padding:8px 12px; border-radius:10px; text-decoration:none; font-size:0.7rem; }
+  .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin:16px 0; }
+  .metric { background:rgba(20,27,43,0.8); border:1px solid rgba(212,175,55,0.1); border-radius:12px; padding:14px; text-align:center; }
+  .metric .label { font-size:0.55rem; color:var(--gray); text-transform:uppercase; }
+  .metric .value { font-size:1rem; font-weight:700; margin-top:4px; }
+  .card { background:rgba(20,27,43,0.8); border:1px solid rgba(212,175,55,0.08); border-radius:16px; padding:20px; margin-bottom:16px; }
+  .card h3 { color:var(--gold); margin-bottom:14px; font-size:1rem; }
+  .wallet-box { background:rgba(0,0,0,0.3); border:1px solid #333; border-radius:10px; padding:12px; margin-bottom:12px; }
+  .wallet-box .label { font-size:0.55rem; color:var(--gray); text-transform:uppercase; }
+  .wallet-box .addr { font-size:0.65rem; color:var(--green); font-family:monospace; word-break:break-all; margin-top:4px; }
+  input, select { background:rgba(0,0,0,0.3); border:1px solid #333; border-radius:10px; padding:12px; color:#fff; font-size:0.85rem; width:100%; margin-bottom:10px; font-family:monospace; outline:none; }
+  .btn { background:linear-gradient(135deg,var(--gold),#b8860b); border:none; padding:14px; border-radius:12px; font-size:0.85rem; font-weight:700; color:#0a0a2a; cursor:pointer; width:100%; margin-top:8px; }
+  .btn-btc { background:linear-gradient(135deg,var(--btc),#c76e0a); color:#fff; }
+  .btn-qbc { background:linear-gradient(135deg,var(--gold),#b8860b); color:#0a0a2a; }
+  .status { font-size:0.7rem; color:var(--gray); text-align:center; margin-top:12px; min-height:20px; }
+  .list-item { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:0.65rem; font-family:monospace; }
+  .small { font-size:0.6rem; color:var(--gray); }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="/" class="back-btn">← Back</a>
+  <h1>🌉 Ottoman Sovereign Bridge</h1>
+  <p>Chain 1771 · BTC ↔ QBC · 1 QBC = 1 BTC · Max 1 BTC/day per user</p>
+</header>
+
+<div class="metrics">
+  <div class="metric"><div class="label">Bridge QBC Address</div><div class="value" id="bridgeQbcAddr" style="color:var(--gold); font-size:0.55rem; word-break:break-all;">—</div></div>
+  <div class="metric"><div class="label">Bridge BTC Address</div><div class="value" id="bridgeBtcAddr" style="color:var(--btc); font-size:0.6rem; word-break:break-all;">—</div></div>
+  <div class="metric"><div class="label">Incoming BTC</div><div class="value" id="incomingTotal" style="color:var(--btc);">0</div></div>
+  <div class="metric"><div class="label">QBC Mempool</div><div class="value" id="qbcMempool" style="color:var(--gold);">0</div></div>
+  <div class="metric"><div class="label">Bridge Mempool</div><div class="value" id="bridgeMempool" style="color:var(--purple);">0</div></div>
+  <div class="metric"><div class="label">BTC Mempool</div><div class="value" id="btcMempool" style="color:var(--btc);">0</div></div>
+  <div class="metric"><div class="label">Wallets Created</div><div class="value" id="walletCount" style="color:var(--green);">0</div></div>
+</div>
+
+<div class="card">
+  <h3>🌉 BRIDGE WALLET (SOVEREIGN)</h3>
+  <div class="small">This is the bridge's own wallet — not yours. Do not send to it unless bridging.</div>
+  <div id="btcAddressesList" style="font-family:monospace; font-size:0.65rem; margin-top:8px;"></div>
+</div>
+
+<div class="card">
+  <h3>💳 YOUR QBC WALLET (USER)</h3>
+  <div class="wallet-box">
+    <div class="label">Connected User Wallet</div>
+    <div class="addr" id="userWalletAddr">Not connected</div>
+  </div>
+  <div class="small">This is your personal QBC wallet from the main page.</div>
+</div>
+
+<div class="card">
+  <h3>🔄 SWAP QBC ↔ BTC (1:1, Max 1 BTC/day)</h3>
+  <div id="feeCalc" style="margin:8px 0; padding:10px; background:#1a1a2a; border-radius:8px; font-size:.8rem;">
+    <div style="margin-bottom:6px; color:#F7931A;">Fee calculator (1% fee to treasury)</div>
+    <input type="number" id="calcAmount" placeholder="Amount" step="0.00000001" style="padding:6px; background:#222; color:#fff; border:1px solid #444; border-radius:6px; width:120px;">
+    <div style="margin-top:6px;">You send: <span id="calcSend">0</span></div>
+    <div>You receive: <span id="calcReceive" style="color:#F7931A;">0</span></div>
+    <div>Fee (1%): <span id="calcFee" style="color:#888;">0</span></div>
+  </div>
+  <input type="number" id="swapAmount" placeholder="Amount (QBC or BTC)" step="0.00000001">
+  <input type="text" id="userBtcAddress" placeholder="Your BTC Address (to receive BTC)">
+  <input type="password" id="walletPassword" placeholder="Your QBC Wallet Password (to sign)">
+  <button class="btn btn-btc" id="swapBtn">🌉 SWAP</button>
+  <div class="status" id="statusMsg"></div>
+</div>
+
+<div class="card">
+  <h3>📥 PENDING SWAPS</h3>
+  <div id="pendingSwapsList"><div class="small" style="text-align:center;">No pending swaps.</div></div>
+</div>
+
+<div class="card">
+  <h3>📜 SWAP HISTORY</h3>
+  <div id="swapHistoryList"><div class="small" style="text-align:center;">No swap history yet.</div></div>
+</div>
+
+<script>
+const API = "http://localhost:5000";
+let userWallet = null;
+
+function loadUserWallet() {
+  const saved = localStorage.getItem('qbc_wallet');
+  if (saved) {
+    userWallet = JSON.parse(saved);
+    document.getElementById('userWalletAddr').textContent = userWallet.address;
+    document.getElementById('userWalletAddr').style.color = "var(--green)";
+  } else {
+    document.getElementById('userWalletAddr').textContent = "⚠️ No wallet. Generate one on the main page.";
+    document.getElementById('userWalletAddr').style.color = "var(--red)";
+  }
+}
+
+async function refresh() {
+  try {
+    const res = await fetch(`${API}/bridge/status`);
+    const d = await res.json();
+
+    document.getElementById('bridgeQbcAddr').textContent = (d.bridge_wallet_address || "—").slice(0,32) + "...";
+    document.getElementById('bridgeBtcAddr').textContent = d.bridge_btc_address || d.btc_addresses?.p2pkh_compressed || d.bridge_btc_pubkey || "—";
+    document.getElementById('incomingTotal').textContent = (d.incoming_logs || []).reduce((s,l)=>s+l.amount_btc,0).toFixed(2);
+    document.getElementById('qbcMempool').textContent = d.qbc_mempool_count || 0;
+    document.getElementById('bridgeMempool').textContent = (d.bridge_mempool || []).length;
+    document.getElementById('btcMempool').textContent = (d.btc_mempool || []).length;
+
+    const addrs = d.btc_addresses || {};
+    const labels = {
+      p2pkh_compressed: "P2PKH (compressed)",
+      p2pkh_uncompressed: "P2PKH (uncompressed)",
+      p2wpkh: "P2WPKH (native)",
+      p2sh_p2wpkh: "P2SH-P2WPKH"
+    };
+    document.getElementById('btcAddressesList').innerHTML = Object.entries(addrs).map(([k,v]) =>
+      `<div style="padding:4px 0;border-bottom:1px solid #333;"><span class="small">${labels[k]||k}:</span><br><span style="color:var(--gold);">${v}</span></div>`
+    ).join("");
+
+    const pending = d.bridge_mempool || [];
+    document.getElementById('pendingSwapsList').innerHTML = pending.length
+      ? pending.map(p => `<div class="list-item"><span>${p.id.slice(0,12)}</span><span>${p.amount} ${p.direction}</span><span>${p.status}</span></div>`).join("")
+      : '<div class="small" style="text-align:center;">No pending swaps.</div>';
+
+    const confirmed = (d.confirmed_swaps || []).slice(-10).reverse();
+    document.getElementById('swapHistoryList').innerHTML = confirmed.length
+      ? confirmed.map(s => `<div class="list-item"><span>${s.id.slice(0,12)}</span><span>${s.amount} ${s.direction}</span><span>${s.status}</span></div>`).join("")
+      : '<div class="small" style="text-align:center;">No swap history yet.</div>';
+  } catch (e) {
+    console.error(e);
+  }
+
+  try {
+    const r = await fetch(`${API}/status`);
+    const s = await r.json();
+    document.getElementById('walletCount').textContent = s.wallet_count || 0;
+  } catch (e) {}
+}
+
+document.getElementById('swapBtn').addEventListener('click', async () => {
+  if (!userWallet) { document.getElementById('statusMsg').textContent = "❌ No user wallet loaded."; return; }
+  const amount = parseFloat(document.getElementById('swapAmount').value);
+  const btcAddr = document.getElementById('userBtcAddress').value.trim();
+  const password = document.getElementById('walletPassword').value;
+  if (!amount || amount <= 0) { document.getElementById('statusMsg').textContent = "❌ Enter a valid amount."; return; }
+  if (!btcAddr) { document.getElementById('statusMsg').textContent = "❌ Enter your BTC address."; return; }
+  if (!password) { document.getElementById('statusMsg').textContent = "❌ Enter your QBC wallet password."; return; }
+
+  document.getElementById('statusMsg').textContent = "🔐 Verifying...";
+  document.getElementById('swapBtn').disabled = true;
+  try {
+    const res = await fetch(`${API}/bridge/deposit`, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        user: userWallet.address,
+        amount: amount,
+        direction: "QBC_TO_BTC",
+        btc_address: btcAddr,
+        password: password
+      })
+    });
+    const d = await res.json();
+    if (d.success) {
+      document.getElementById('statusMsg').textContent = `✅ Swap recorded! ID: ${d.swap.id}`;
+      document.getElementById('statusMsg').style.color = "var(--green)";
+      document.getElementById('swapAmount').value = "";
+      document.getElementById('userBtcAddress').value = "";
+      document.getElementById('walletPassword').value = "";
+      refresh();
+    } else {
+      document.getElementById('statusMsg').textContent = "❌ " + d.error;
+      document.getElementById('statusMsg').style.color = "var(--red)";
+    }
+  } catch (e) {
+    document.getElementById('statusMsg').textContent = "❌ Network error.";
+    document.getElementById('statusMsg').style.color = "var(--red)";
+  } finally {
+    document.getElementById('swapBtn').disabled = false;
+  }
+});
+
+loadUserWallet();
+refresh();
+setInterval(refresh, 10000);
+</script>
+<div style="margin:12px;">
+<h3>📜 Swap Ledger</h3>
+<table id="swapHistory" style="width:100%;border-collapse:collapse;font-size:.75rem;">
+<thead><tr>
+<th style="text-align:left;border-bottom:1px solid #444;">Time</th>
+<th style="text-align:left;border-bottom:1px solid #444;">Direction</th>
+<th style="text-align:right;border-bottom:1px solid #444;">Amount</th>
+<th style="text-align:left;border-bottom:1px solid #444;">Tx</th>
+<th style="text-align:left;border-bottom:1px solid #444;">Status</th>
+</tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<script>
+async function loadSwapHistory(){
+  try{
+    const r = await fetch('/bridge/status');
+    const d = await r.json();
+    const rows = []
+      .concat((Array.isArray(d.pending_swaps)?d.pending_swaps:(d.bridge_mempool||[])).map(s=>({...s,_status:'pending'})))
+      .concat((d.confirmed_swaps||[]).map(s=>({...s,_status:'confirmed'})));
+    const tb = document.querySelector('#swapHistory tbody');
+    tb.innerHTML = rows.map(s=>{
+      const t = s.time ? new Date(s.time*1000).toLocaleString() : '-';
+      const tx = (s.tx_hash||s.tx||'').slice(0,10);
+      const amt = Number(s.amount||0).toFixed(6);
+      return `<tr>
+        <td>${t}</td><td>${s.direction||'-'}</td>
+        <td style="text-align:right">${amt}</td>
+        <td style="font-family:monospace">${tx}</td>
+        <td>${s._status}</td></tr>`;
+    }).join('') || '<tr><td colspan="5">No swaps yet.</td></tr>';
+    // bridge btc address + user address if present in status
+    if(d.bridge_btc_address) document.getElementById('bridgeBtcAddr').textContent = d.bridge_btc_address;
+    else if(d.bridge_btc_pubkey) document.getElementById('bridgeBtcAddr').textContent = d.bridge_btc_pubkey.slice(0,40) + '...';
+  }catch(e){ console.error('swap history', e); }
+}
+loadSwapHistory();
+setInterval(loadSwapHistory, 5000);
+</script>
+</body>
+</html>
+
+
+<script>
+(function(){
+  const inp = document.getElementById('calcAmount');
+  function update(){
+    const v = parseFloat(inp.value) || 0;
+    document.getElementById('calcSend').textContent = v.toFixed(8);
+    document.getElementById('calcReceive').textContent = (v*0.99).toFixed(8);
+    document.getElementById('calcFee').textContent = (v*0.01).toFixed(8);
+  }
+  if(inp) inp.addEventListener('input', update);
+})();
+</script>

@@ -1,0 +1,8 @@
+*wallet*.json
+*keys*.json
+*secret*
+*.bak
+*.log
+*.json
+__pycache__/
+*.pyc
